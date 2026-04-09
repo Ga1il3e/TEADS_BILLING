@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Preview{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>Extracted invoices</h2>
+  <p class="hint">Review the extracted data. Items flagged in red must be
+    fixed before sending.</p>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Original file</th>
+        <th>Invoice #</th>
+        <th>Agency</th>
+        <th>Client</th>
+        <th>Groupe</th>
+        <th>Send mode</th>
+        <th>Renamed file</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rec in records %}
+        <tr class="row-{{ rec.status }}">
+          <td>{{ rec.original_filename }}</td>
+          <td>{{ rec.invoice_number or '—' }}</td>
+          <td>{{ rec.agency or '—' }}</td>
+          <td>{{ rec.client_name or '—' }}</td>
+          <td>{{ rec.groupe or '—' }}</td>
+          <td>{{ rec.send_mode }}</td>
+          <td>
+            {% if rec.new_filename %}
+              <a href="{{ url_for('download', filename=rec.new_filename) }}">
+                {{ rec.new_filename }}
+              </a>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if rec.status == 'ok' %}
+              <span class="badge ok">OK</span>
+            {% elif rec.status == 'missing_invoice' %}
+              <span class="badge err">Missing invoice #</span>
+            {% elif rec.status == 'missing_mapping' %}
+              <span class="badge err">Missing mapping</span>
+            {% elif rec.status == 'missing_email' %}
+              <span class="badge err">Missing email</span>
+            {% endif %}
+            {% if rec.error %}<div class="err-detail">{{ rec.error }}</div>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Email preview</h2>
+  {% if not groups %}
+    <p class="hint">No emails ready to send.</p>
+  {% endif %}
+  {% for group in groups %}
+    <article class="email-preview">
+      <header>
+        <strong>{{ group.mode|capitalize }}</strong> &middot;
+        <span class="tag">{{ group.groupe }}</span>
+        &rarr; <code>{{ group.recipient }}</code>
+        <span class="count">{{ group.attachment_count }} attachment{% if group.attachment_count != 1 %}s{% endif %}</span>
+      </header>
+      <p><strong>Subject:</strong> {{ group.subject }}</p>
+      <pre class="body">{{ group.body }}</pre>
+      <ul class="attachments">
+        {% for inv in group.invoices %}
+          <li>{{ inv.new_filename }} <span class="muted">(invoice {{ inv.invoice_number }})</span></li>
+        {% endfor %}
+      </ul>
+    </article>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Send</h2>
+  {% if blocked %}
+    <p class="flash flash-error">
+      Sending is blocked because some invoices have missing data.
+      Fix the issues above and reprocess.
+    </p>
+  {% endif %}
+  <form action="{{ url_for('send') }}" method="post">
+    <label class="field">
+      <span>Mode</span>
+      <select name="send_mode">
+        <option value="dry_run" selected>Dry run (write .eml files to outbox)</option>
+        <option value="smtp">Send via SMTP (requires SMTP_* env vars)</option>
+      </select>
+    </label>
+    <div class="actions">
+      <a class="secondary" href="{{ url_for('index') }}">Start over</a>
+      <button type="submit" class="primary" {% if blocked %}disabled{% endif %}>
+        Send {{ groups|length }} email{% if groups|length != 1 %}s{% endif %}
+      </button>
+    </div>
+  </form>
+</section>
+
+{% endblock %}

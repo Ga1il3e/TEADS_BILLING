@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Upload invoices{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Step 1 — Upload invoice PDFs</h2>
+  <p class="hint">Select one or more PDF files. Invoice numbers will be
+    auto-extracted from the document text.</p>
+  <form action="{{ url_for('process') }}" method="post" enctype="multipart/form-data">
+    <label class="field">
+      <span>Invoice PDFs</span>
+      <input type="file" name="pdf_files" accept="application/pdf" multiple required>
+    </label>
+
+    <h2>Step 2 — Paste or upload the mapping table</h2>
+    <p class="hint">Copy directly from Excel / Google Sheets. Required columns:
+      <code>N° FACTURE</code>, <code>GROUPE</code>, <code>AGENCE</code>,
+      <code>ANNONCEUR</code>.</p>
+    <label class="field">
+      <span>Paste mapping table</span>
+      <textarea name="mapping_text" rows="8" placeholder="N° FACTURE&#9;GROUPE&#9;AGENCE&#9;ANNONCEUR&#10;TFR000024906&#9;WPP&#9;MEDIA FRANCE&#9;ALLIANZ IARD"></textarea>
+    </label>
+    <label class="field">
+      <span>…or upload CSV/TSV</span>
+      <input type="file" name="mapping_file" accept=".csv,.tsv,.txt">
+    </label>
+
+    <h2>Step 3 — Email mapping</h2>
+    <p class="hint">CSV with two columns: <code>client_name,email</code>.</p>
+    <label class="field">
+      <span>Paste email mapping</span>
+      <textarea name="email_text" rows="5" placeholder="client_name,email&#10;ALLIANZ IARD,finance@allianz.example"></textarea>
+    </label>
+    <label class="field">
+      <span>…or upload CSV</span>
+      <input type="file" name="email_file" accept=".csv,.txt">
+    </label>
+
+    <div class="actions">
+      <button type="submit" class="primary">Process invoices</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
